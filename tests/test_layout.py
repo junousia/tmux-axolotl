@@ -158,6 +158,30 @@ class StatusLayoutTest(unittest.TestCase):
                     self.select(0)
                     self.assert_stable_titles()
 
+    def test_bell_preserves_tab_styles_and_monitoring_cues(self):
+        self.attach_client()
+        self.select(1)
+        window = self.windows[0]
+        self.tmux("set-option", "-w", "-t", window, "monitor-activity", "on")
+        self.load_theme("off")
+        self.tmux("send-keys", "-t", window, "-l", r"printf '\a'")
+        self.tmux("send-keys", "-t", window, "Enter")
+        for _ in range(100):
+            flags = self.tmux("display", "-p", "-t", window,
+                              "#{window_bell_flag} #{window_activity_flag}").strip()
+            if flags == "1 1":
+                break
+            time.sleep(.02)
+        self.assertEqual(flags, "1 1")
+        for alert in ("bell", "activity"):
+            self.assertEqual(self.tmux("show-options", "-gwv",
+                                       f"window-status-{alert}-style").strip(), "default")
+        for tier in ("rgb", "256", "ansi"):
+            tab = self.tmux("display", "-p", "-t", window, f"#{{E:@axolotl-win-{tier}}}")
+            self.assertIn("#[underscore]fish#[nounderscore]", tab)
+            self.assertIn("", tab)
+            self.assertTrue(STYLE.sub("", tab).strip().startswith(" fish"))
+
     def test_zoom_indicator_does_not_move_titles_on_selection(self):
         self.tmux("split-window", "-t", self.windows[1], "/bin/sh")
         self.tmux("resize-pane", "-Z", "-t", self.windows[1])

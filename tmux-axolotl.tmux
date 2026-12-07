@@ -269,6 +269,8 @@ build() {
   local label="${num}#{=/$abbr/…:window_name}" current
   current=$label
   [[ $title_mode == expand ]] && current="${num}#W"
+  # Limit the activity/silence cue to the inactive label; caps keep their colours.
+  label="#{?#{||:#{window_activity_flag},#{window_silence_flag}},#[underscore]${label}#[nounderscore],$label}"
   # Show window state in either selection state, so selecting a zoomed window
   # doesn't insert a new cell. Bell takes precedence when both flags are set.
   local flags="#{?window_bell_flag,#[fg=$accent] $bell,#{?window_zoomed_flag, $zoom,}}"
@@ -299,6 +301,9 @@ q set-option -g status-right-length 120
 q set-option -g status-justify "$justify"
 q set-option -g window-status-style none
 q set-option -g window-status-current-style none
+# tmux otherwise applies reverse video to the whole tab before rendering it.
+q set-option -g window-status-bell-style default
+q set-option -g window-status-activity-style default
 q set-option -g window-status-separator ''
 q set-option -g status-left "$(tier left)"
 q set-option -g status-right "$(tier right)"
